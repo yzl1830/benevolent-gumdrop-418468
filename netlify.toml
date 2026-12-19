@@ -1,0 +1,32 @@
+functionsDirectory = "D:\\yzl_work\\landvance_project\\111\\bear-letter-netlify-cloud\\netlify\\functions"
+functionsDirectoryOrigin = "config"
+plugins = []
+headers = []
+redirects = []
+
+[build]
+publish = "D:\\yzl_work\\landvance_project\\111\\bear-letter-netlify-cloud\\public"
+publishOrigin = "config"
+command = "npm run build"
+commandOrigin = "config"
+functions = "D:\\yzl_work\\landvance_project\\111\\bear-letter-netlify-cloud\\netlify\\functions"
+
+  [build.environment]
+  NODE_VERSION = "22"
+
+  [build.processing]
+
+    [build.processing.css]
+
+    [build.processing.html]
+
+    [build.processing.images]
+
+    [build.processing.js]
+
+  [build.services]
+
+[functions]
+
+  [functions."*"]
+  node_bundler = "esbuild"
