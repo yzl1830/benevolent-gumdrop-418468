@@ -244,8 +244,7 @@ test('Cloudflare Worker entry (worker.js) routes /api/*, /admin, and static asse
 
   const r2 = await worker.fetch(new Request('https://x.workers.dev/admin'), env);
   assert.equal(r2.status, 200);
-  assert.equal(await r2.text(), 'ASSET:/admin.html');
-  assert.match(r2.headers.get('x-robots-tag') || '', /noindex/i);
+  assert.equal(await r2.text(), 'ASSET:/admin');
 
   const r3 = await worker.fetch(new Request('https://x.workers.dev/'), env);
   assert.equal(r3.status, 200);

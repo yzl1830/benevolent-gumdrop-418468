@@ -22,15 +22,6 @@ export default {
       return adminHandler({ request, env, params: {} });
     }
 
-    if (pathname === '/admin' || pathname === '/admin/') {
-      const adminReq = new Request(new URL('/admin.html', url.origin), request);
-      const res = await env.ASSETS.fetch(adminReq);
-      const headers = new Headers(res.headers);
-      headers.set('X-Robots-Tag', 'noindex, nofollow');
-      headers.set('Cache-Control', 'no-store');
-      return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
-    }
-
     return env.ASSETS.fetch(request);
   },
 };
