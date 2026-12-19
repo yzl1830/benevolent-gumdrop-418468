@@ -6,6 +6,7 @@ import { onRequest as adminOnRequest } from '../functions/api/admin.js';
 import { onRequest as authOnRequest } from '../functions/api/auth.js';
 import { onRequest as cardCreateOnRequest } from '../functions/api/card.js';
 import { onRequest as cardIdOnRequest } from '../functions/api/card/[id].js';
+import worker from '../worker.js';
 
 function extractCookiePair(res, cookieName) {
   const setCookie = res.headers.get('set-cookie') || '';
@@ -225,4 +226,28 @@ test('Cloudflare Pages full flow: admin, 1-click self-claim, Mode 2 binding, imp
     assert.equal(json.licenses[0].usedCount, 50);
     assert.equal(json.licenses[0].softLimit, 50);
   }
+});
+
+test('Cloudflare Worker entry (worker.js) routes /api/*, /admin, and static assets', async () => {
+  const kv = createMemoryKV();
+  const mockAssets = {
+    async fetch(req) {
+      const u = new URL(req.url);
+      return new Response(`ASSET:${u.pathname}`, { status: 200 });
+    },
+  };
+  const env = { CARD_KV: kv, ASSETS: mockAssets };
+
+  const r1 = await worker.fetch(new Request('https://x.workers.dev/api/auth?action=self-status'), env);
+  assert.equal(r1.status, 200);
+  assert.equal((await r1.json()).canClaim, true);
+
+  const r2 = await worker.fetch(new Request('https://x.workers.dev/admin'), env);
+  assert.equal(r2.status, 200);
+  assert.equal(await r2.text(), 'ASSET:/admin.html');
+  assert.match(r2.headers.get('x-robots-tag') || '', /noindex/i);
+
+  const r3 = await worker.fetch(new Request('https://x.workers.dev/'), env);
+  assert.equal(r3.status, 200);
+  assert.equal(await r3.text(), 'ASSET:/');
 });

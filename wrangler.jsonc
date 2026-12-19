@@ -1,0 +1,10 @@
+{
+  "name": "benevolent-gumdrop-418468",
+  "main": "worker.js",
+  "compatibility_date": "2025-12-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/admin", "/admin/"]
+  }
+}
