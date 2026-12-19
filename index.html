@@ -1867,6 +1867,24 @@ body{background:var(--grain),#f5f0e6;color:#3a362f}
 }
 .gate-claim-copy:hover{background:#f5fbf7}
 .gate-claim-tip{margin:6px 0 0;font-size:11px;line-height:1.6;color:#3b6b53}
+.self-claim-box{
+  padding:16px 15px;border-radius:15px;margin-bottom:18px;
+  background:linear-gradient(155deg,#fffaf1 0%,#f8eddc 100%);
+  border:1px solid #e5cfb1;
+}
+.self-claim-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.self-claim-head strong{font-size:15px;color:#3d271c}
+.self-claim-badge{
+  font-size:11px;color:#24543c;background:#eaf6ee;border:1px solid #c3e2cc;
+  padding:2px 9px;border-radius:999px;font-weight:600;
+}
+.self-claim-desc{margin:0 0 12px;font-size:12px;line-height:1.65;color:#6b5848}
+.self-claim-err{min-height:16px;margin:8px 0 0;font-size:11.5px;line-height:1.55;color:#a52630}
+.gate-divider{
+  display:flex;align-items:center;gap:10px;margin:0 0 14px;
+  font-size:11.5px;color:#938170;
+}
+.gate-divider::before,.gate-divider::after{content:"";flex:1;height:1px;background:var(--ui-line)}
 
 /* 顶部授权与我的贺卡栏 */
 .license-bar{
@@ -1967,24 +1985,32 @@ body{background:var(--grain),#f5f0e6;color:#3a362f}
         </ul>
       </div>
       <div class="gate-card">
-        <div class="brand" style="margin-bottom:18px">
+        <div class="brand" style="margin-bottom:16px">
           <span class="brand-mark"><svg viewBox="0 0 44 44" aria-hidden="true"><g transform="rotate(-12 22 22)" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="22" cy="22" r="20"></circle><circle cx="22" cy="22" r="17.3" stroke-dasharray="1 2.2"></circle><rect x="10" y="14" width="24" height="16" rx="1"></rect><path d="M10 14L22 24 34 14M10 30L19 22M34 30L25 22"></path><circle cx="22" cy="23" r="2.8" fill="currentColor"></circle></g></svg></span>
           <div class="brand-txt">
             <b>小熊来信 · 制作中心</b>
-            <small>输入兑换码即可解锁定制</small>
+            <small>自助提取卡密 · 不限制作次数</small>
           </div>
         </div>
-        <h2>兑换码解锁</h2>
-        <p class="gate-card-sub">请输入购买获得的卡密 / 兑换码。若您之前已绑定过，再次输入原兑换码即可找回登录态与历史贺卡。</p>
+        <div class="self-claim-box" id="selfClaimBox">
+          <div class="self-claim-head">
+            <strong>一键提取专属卡密</strong>
+            <span class="self-claim-badge">每 IP / 设备限领 1 次</span>
+          </div>
+          <p class="self-claim-desc" id="selfClaimDesc">点击下方按钮即可自助领取您的专属卡密，系统会自动填入卡密并直接进入制作中心（绑定本设备，不限制作次数）。</p>
+          <button class="btn btn-primary" id="btnSelfClaim" type="button"><span>一键提取卡密并进入制作</span><span>→</span></button>
+          <div class="self-claim-err" id="selfClaimError" role="alert" aria-live="polite"></div>
+        </div>
+        <div class="gate-divider">已有卡密？输入兑换码直接解锁</div>
         <form id="redeemForm" autocomplete="off">
           <label class="field">
-            <span>兑换码 <em>不区分大小写</em></span>
-            <input id="redeemCodeInput" class="gate-code-input" type="text" maxlength="48" placeholder="如：BEAR1-XXXX-XXXX" required>
+            <span>兑换码 <em>不区分大小写 · 限本设备使用</em></span>
+            <input id="redeemCodeInput" class="gate-code-input" type="text" maxlength="48" placeholder="如：BEAR-XXXX-XXXX" required>
           </label>
           <div class="gate-error" id="redeemError" role="alert" aria-live="polite"></div>
-          <button class="btn btn-primary" id="btnRedeem" type="submit"><span>解锁制作中心</span><span>→</span></button>
+          <button class="btn btn-ghost" id="btnRedeem" type="submit" style="width:100%"><span>输入卡密解锁制作中心</span></button>
         </form>
-        <div class="gate-claim" id="gateClaimBox">
+        <div class="gate-claim" id="gateClaimBox" hidden>
           <button class="gate-claim-toggle" id="btnToggleClaim" type="button" aria-expanded="false">
             <span>持有一次性提取口令？点此提取卡密</span>
             <em id="claimToggleHint">一链一次 · 转发失效 ▾</em>
@@ -2037,8 +2063,8 @@ body{background:var(--grain),#f5f0e6;color:#3a362f}
     <div class="license-card">
       <div class="license-top">
         <div class="license-meta">
-          <span class="lic-pill lic-code" id="licenseCodeBadge">—</span>
-          <span class="lic-pill lic-quota" id="licenseQuotaBadge">剩余额度：—</span>
+          <span class="lic-pill lic-code" id="licenseCodeBadge" title="点击复制我的卡密" style="cursor:pointer">—</span>
+          <span class="lic-pill lic-quota" id="licenseQuotaBadge">不限制作次数</span>
           <span class="lic-pill lic-editing" id="editingBadge" hidden>正在编辑已有贺卡</span>
         </div>
         <div class="license-actions">
@@ -2188,7 +2214,7 @@ body{background:var(--grain),#f5f0e6;color:#3a362f}
           <p>云端保存后生成短链接，照片不再塞进网址。</p>
         </div>
         <div class="edit-mode-banner" id="editModeBanner" hidden>
-          <span>正在编辑已有贺卡，保存后原分享链接不变，不消耗新额度。</span>
+          <span>正在编辑已有贺卡，保存后原分享链接不变。</span>
           <button type="button" id="btnCancelEdit">退出编辑，新建贺卡</button>
         </div>
         <label class="field" id="cloudExpiryField"><span>贺卡保存期限</span><select id="cloudExpiry" style="width:100%;padding:10px;border:1px solid #e8dfd2;border-radius:10px;background:#fffdf8;font-size:16px"><option value="30">30 天</option><option value="180">180 天</option><option value="365" selected>365 天（推荐）</option><option value="forever">长期保存（受服务及容量限制）</option></select></label>
@@ -2447,11 +2473,32 @@ body{background:var(--grain),#f5f0e6;color:#3a362f}
     return v;
   }
   function fetchWithTimeout(url, options, ms){
-    if (typeof AbortController === 'undefined') return fetch(url, options);
+    var baseOpts = Object.assign({ credentials: 'same-origin' }, options || {});
+    if (typeof AbortController === 'undefined') return fetch(url, baseOpts);
     var ac = new AbortController();
     var timer = setTimeout(function(){ ac.abort(); }, ms || 12000);
-    var opts = Object.assign({}, options || {}, { signal: ac.signal });
+    var opts = Object.assign({}, baseOpts, { signal: ac.signal });
     return fetch(url, opts).finally(function(){ clearTimeout(timer); });
+  }
+  async function fetchSelfClaimStatus(){
+    var res = await fetchWithTimeout(API_BASE + '/api/auth?action=self-status', { method: 'GET' }, 8000);
+    var json = await res.json().catch(function(){ return {}; });
+    if (!res.ok || !json.ok) {
+      throw Object.assign(new Error(json.error || '无法获取提取状态'), { status: res.status });
+    }
+    return json;
+  }
+  async function requestSelfClaim(){
+    var res = await fetchWithTimeout(API_BASE + '/api/auth?action=self-claim', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({})
+    }, 15000);
+    var json = await res.json().catch(function(){ return {}; });
+    if (!res.ok || !json.ok || !json.code) {
+      throw Object.assign(new Error(json.error || '提取卡密失败，请稍后重试'), { status: res.status });
+    }
+    return json;
   }
   async function redeemLicenseCode(code){
     var res = await fetchWithTimeout(API_BASE + '/api/auth?action=redeem', {
@@ -4345,7 +4392,7 @@ body{background:var(--grain),#f5f0e6;color:#3a362f}
       var gv=clone.querySelector('#gateView');if(gv)gv.classList.remove('is-active');
       var lb=clone.querySelector('#licenseBar');if(lb)lb.hidden=true;
       var lcb=clone.querySelector('#licenseCodeBadge');if(lcb)lcb.textContent='—';
-      var lqb=clone.querySelector('#licenseQuotaBadge');if(lqb)lqb.textContent='剩余额度：—';
+      var lqb=clone.querySelector('#licenseQuotaBadge');if(lqb)lqb.textContent='不限制作次数';
       var mcl=clone.querySelector('#myCardsList');if(mcl)mcl.innerHTML='';
       clone.querySelector('#editorView').classList.remove('is-active');
       clone.querySelector('#cardView').classList.add('is-active');
@@ -4412,7 +4459,7 @@ body{background:var(--grain),#f5f0e6;color:#3a362f}
         return;
       }
       if(action==='delete'){
-        if(!window.confirm('确认永久删除这张贺卡？删除后收件人将无法继续打开，且已用额度不会退回。'))return;
+        if(!window.confirm('确认永久删除这张贺卡？删除后收件人将无法继续打开。'))return;
         btn.disabled=true;
         try{
           var delRes=await deleteShortCard(id);
@@ -4434,7 +4481,7 @@ body{background:var(--grain),#f5f0e6;color:#3a362f}
     $('#btnGen').addEventListener('click',async function(){
       if(genBusy)return;
       if(!authToken||!authLicense){showGateView('请先输入兑换码解锁制作中心');return;}
-      if(!editingCardId && authLicense.remaining<=0){
+      if(!editingCardId && authLicense.unlimited===false && authLicense.remaining<=0){
         toast('当前兑换码制作额度已用完，可编辑已有贺卡或切换新兑换码');
         return;
       }
@@ -4553,20 +4600,34 @@ body{background:var(--grain),#f5f0e6;color:#3a362f}
     if(!bar)return;
     if(!authLicense){bar.hidden=true;return;}
     bar.hidden=false;
-    var rem=Math.max(0, authLicense.remaining!=null ? Number(authLicense.remaining) : (Number(authLicense.quota||0)-Number(authLicense.usedCount||0)));
+    var isUnlimited = authLicense.unlimited !== false;
+    var rem=isUnlimited ? Infinity : Math.max(0, authLicense.remaining!=null ? Number(authLicense.remaining) : (Number(authLicense.quota||0)-Number(authLicense.usedCount||0)));
     var quota=Number(authLicense.quota||0);
-    $('#licenseCodeBadge').textContent=authLicense.code;
+    var codeBadge=$('#licenseCodeBadge');
+    codeBadge.textContent=authLicense.code;
+    if(!codeBadge.__copyBound){
+      codeBadge.__copyBound=true;
+      codeBadge.addEventListener('click',function(){
+        if(!authLicense||!authLicense.code)return;
+        copyText(authLicense.code).then(function(ok){toast(ok===false?'请长按复制卡密':'已复制卡密：'+authLicense.code);});
+      });
+    }
     var qEl=$('#licenseQuotaBadge');
-    qEl.textContent='剩余可制作额度：'+rem+' / '+quota+' 张';
-    qEl.classList.toggle('is-empty', rem<=0);
+    if(isUnlimited){
+      qEl.textContent='不限制作次数 · 已创建 '+myCards.length+' 张';
+      qEl.classList.remove('is-empty');
+    }else{
+      qEl.textContent='剩余可制作额度：'+rem+' / '+quota+' 张';
+      qEl.classList.toggle('is-empty', rem<=0);
+    }
     $('#editingBadge').hidden=!editingCardId;
     $('#editModeBanner').hidden=!editingCardId;
     $('#cloudExpiryField').hidden=!!editingCardId;
     var btnGen=$('#btnGen');
     if(btnGen){
-      btnGen.disabled=(!editingCardId && rem<=0);
+      btnGen.disabled=(!editingCardId && !isUnlimited && rem<=0);
       var lbl=btnGen.querySelector('span');
-      if(lbl)lbl.textContent=editingCardId?'保存贺卡修改':(rem<=0?'额度已用完（可编辑已有贺卡）':'生成云端短链接');
+      if(lbl)lbl.textContent=editingCardId?'保存贺卡修改':(!isUnlimited && rem<=0?'额度已用完（可编辑已有贺卡）':'生成云端短链接');
     }
     var countEl=$('#myCardsCount');
     if(countEl)countEl.textContent=String(myCards.length);
@@ -4606,6 +4667,97 @@ body{background:var(--grain),#f5f0e6;color:#3a362f}
     gateBound=true;
     var form=$('#redeemForm'), input=$('#redeemCodeInput'), btn=$('#btnRedeem'), err=$('#redeemError');
     if(!form)return;
+    var selfBox=$('#selfClaimBox'), selfBtn=$('#btnSelfClaim'), selfDesc=$('#selfClaimDesc'), selfErr=$('#selfClaimError');
+    var selfStatusSeq=0;
+    var selfBusy=false;
+
+    window.__syncSelfClaimGate = function(){
+      if(!selfBox || !selfBtn)return;
+      if(readClaimParam()){
+        selfBox.hidden=true;
+        return;
+      }
+      selfBox.hidden=false;
+      selfErr.textContent='';
+      if(!canUseServerAPI()){
+        selfBtn.disabled=true;
+        selfBtn.querySelector('span').textContent='请通过网站服务器访问';
+        return;
+      }
+      var seq=++selfStatusSeq;
+      selfBtn.disabled=false;
+      selfBtn.querySelector('span').textContent='一键提取卡密并进入制作';
+      fetchSelfClaimStatus().then(function(st){
+        if(seq!==selfStatusSeq)return;
+        if(st.deviceClaimed && st.existingCode){
+          if(!input.value)input.value=st.existingCode;
+          selfDesc.textContent='检测到本设备已领取过专属卡密（' + st.existingCode + '），点击下方即可直接进入制作中心（不限制作次数）。';
+          selfBtn.disabled=false;
+          selfBtn.querySelector('span').textContent='使用本设备卡密直接进入';
+          selfErr.textContent='';
+        }else if(st.ipClaimed){
+          selfDesc.textContent='当前网络（IP）已领取过 1 次卡密，每个 IP 仅限自助提取 1 次。';
+          selfBtn.disabled=true;
+          selfBtn.querySelector('span').textContent='当前网络已领取过（限 1 次）';
+          selfErr.textContent='若您是原买家并清除了缓存或更换了浏览器，请在下方输入已保存的卡密，或联系客服重置绑定。';
+        }else if(st.selfClaimEnabled===false){
+          selfDesc.textContent='当前已暂停自助提取新卡密。如您已有卡密，请在下方输入解锁。';
+          selfBtn.disabled=true;
+          selfBtn.querySelector('span').textContent='当前已暂停自助提取';
+          selfErr.textContent='';
+        }else{
+          selfDesc.textContent='点击下方按钮即可自助领取您的专属卡密，系统会自动填入卡密并直接进入制作中心（绑定本设备，不限制作次数）。';
+          selfBtn.disabled=false;
+          selfBtn.querySelector('span').textContent='一键提取卡密并进入制作';
+          selfErr.textContent='';
+        }
+      }).catch(function(){
+        if(seq!==selfStatusSeq)return;
+        selfBtn.disabled=false;
+        selfBtn.querySelector('span').textContent='一键提取卡密并进入制作';
+      });
+    };
+
+    if(selfBtn){
+      selfBtn.addEventListener('click',async function(){
+        if(selfBusy || selfBtn.disabled)return;
+        if(!canUseServerAPI()){
+          selfErr.textContent='请通过网站服务器访问后再提取卡密。';
+          return;
+        }
+        selfBusy=true;selfBtn.disabled=true;selfErr.textContent='';err.textContent='';
+        selfBtn.querySelector('span').textContent='正在提取并自动解锁...';
+        try{
+          var res=await requestSelfClaim();
+          input.value=res.code;
+          if(res.token && res.license){
+            saveAuthToken(res.token);
+            authLicense=res.license;
+            myCards=Array.isArray(res.cards)?res.cards:[];
+            editingCardId=null;
+            unlockAndStartEditor(true);
+            toast(res.alreadyClaimed
+              ? ('已找回本设备卡密 ' + res.code + '，欢迎回来')
+              : ('提取成功！已自动填入卡密 ' + res.code + ' 并进入制作中心'));
+          }else{
+            if(typeof form.requestSubmit==='function'){ form.requestSubmit(); }
+            else { btn.click(); }
+          }
+        }catch(e){
+          selfErr.textContent=e.message||'提取卡密失败，请稍后重试';
+          if(e.status===409 || e.status===403){
+            selfBtn.disabled=true;
+            selfBtn.querySelector('span').textContent=e.status===409?'当前网络已领取过（限 1 次）':'当前无法自助提取';
+          }else{
+            selfBtn.disabled=false;
+            selfBtn.querySelector('span').textContent='一键提取卡密并进入制作';
+          }
+        }finally{
+          selfBusy=false;
+        }
+      });
+    }
+
     var busy=false;
     form.addEventListener('submit',async function(ev){
       ev.preventDefault();
@@ -4631,7 +4783,7 @@ body{background:var(--grain),#f5f0e6;color:#3a362f}
         err.textContent=e.message||'兑换码验证失败，请检查输入是否正确';
       }finally{
         busy=false;btn.disabled=false;
-        btn.querySelector('span').textContent='解锁制作中心';
+        btn.querySelector('span').textContent='输入卡密解锁制作中心';
       }
     });
 
@@ -4691,6 +4843,7 @@ body{background:var(--grain),#f5f0e6;color:#3a362f}
       claimErr.textContent='';
       clearClaimResult();
       if(!urlClaim){
+        if($('#gateClaimBox'))$('#gateClaimBox').hidden=true;
         if(toggleBtn)toggleBtn.style.display='';
         claimInput.readOnly=false;
         claimBtn.disabled=false;
@@ -4700,6 +4853,8 @@ body{background:var(--grain),#f5f0e6;color:#3a362f}
         setClaimPanelOpen(false);
         return;
       }
+
+      if($('#gateClaimBox'))$('#gateClaimBox').hidden=false;
 
       if(toggleBtn)toggleBtn.style.display='none';
       setClaimPanelOpen(true);
@@ -4747,8 +4902,8 @@ body{background:var(--grain),#f5f0e6;color:#3a362f}
           claimBtn.disabled=false;
           claimBtn.textContent='立即领取（限 1 次）';
           claimErr.textContent='';
-          var qText = st.quota && st.quota > 1 ? ('可制作 ' + st.quota + ' 份贺卡') : '单次专属卡密';
-          if(claimDesc)claimDesc.textContent='已识别有效的一次性提卡链接（' + qText + '）。点击右侧按钮领取后，此链接立即全网作废，转发无效。';
+          var qText = (st.unlimited !== false) ? '不限制作次数 · 仅限绑定本设备' : (st.quota && st.quota > 1 ? ('可制作 ' + st.quota + ' 份贺卡') : '单次专属卡密');
+          if(claimDesc)claimDesc.textContent='已识别有效的一次性提卡链接（' + qText + '）。点击右侧按钮领取后，将自动填入卡密并进入制作中心；本链接随即全网作废，转发无效。';
         }
       }).catch(function(e){
         if(seq!==claimStatusSeq)return;
@@ -4778,8 +4933,8 @@ body{background:var(--grain),#f5f0e6;color:#3a362f}
         if(!lastClaimedCode)return;
         input.value=lastClaimedCode;
         err.textContent='';
-        input.focus();
-        toast('已填入上方兑换码框，点击「解锁制作中心」即可使用');
+        if(typeof form.requestSubmit==='function'){ form.requestSubmit(); }
+        else { btn.click(); }
       });
     }
     if(claimBtn && claimInput){
@@ -4817,15 +4972,26 @@ body{background:var(--grain),#f5f0e6;color:#3a362f}
           saveLocalClaimedCode(code, res.code);
           showClaimResult(
             res.code,
-            '提取成功！已自动填入上方兑换码框，请先点击「复制卡密」妥善保存，再点击上方「解锁制作中心」。本链接/口令现已全网作废，转发给他人无法再次生成卡密。'
+            '提取成功！已自动填入卡密并绑定本设备，本链接/口令现已全网作废，转发给他人无法再次生成卡密。'
           );
           input.value=res.code;
           err.textContent='';
           claimInput.readOnly=true;
           claimBtn.disabled=true;
           claimBtn.textContent='已领取（链接已失效）';
-          if(claimDesc)claimDesc.textContent='专属卡密已发放完毕，当前提取链接/口令已立即失效，转发给任何朋友均无法再生成卡密。';
-          toast('提取成功！已自动填入兑换码框，请先复制保存');
+          if(claimDesc)claimDesc.textContent='专属卡密已发放完毕并绑定本设备，当前提取链接/口令已立即失效，转发给任何朋友均无法再生成卡密。';
+          if(res.token && res.license){
+            saveAuthToken(res.token);
+            authLicense=res.license;
+            myCards=Array.isArray(res.cards)?res.cards:[];
+            editingCardId=null;
+            unlockAndStartEditor(true);
+            toast('提取成功！已自动填入卡密 ' + res.code + ' 并进入制作中心');
+          }else{
+            toast('提取成功！已自动填入兑换码框，正在解锁...');
+            if(typeof form.requestSubmit==='function'){ form.requestSubmit(); }
+            else { btn.click(); }
+          }
         }catch(e){
           claimErr.textContent=e.message||'提取失败，请稍后重试';
           if(e.status===409){
@@ -4864,6 +5030,7 @@ body{background:var(--grain),#f5f0e6;color:#3a362f}
     $('#gateView').classList.add('is-active');
     document.title='小熊来信 · 输入兑换码解锁制作中心';
     bindGate();
+    if(typeof window.__syncSelfClaimGate==='function')window.__syncSelfClaimGate();
     if(typeof window.__syncClaimGateFromURL==='function')window.__syncClaimGateFromURL();
     var err=$('#redeemError');
     if(err)err.textContent=message||'';

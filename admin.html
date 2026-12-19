@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>小熊来信 · 商家卡密与设备管理后台</title>
+  <style>
+    :root{
+      --bg:#f6f1e7;
+      --paper:#fffdf8;
+      --line:#e6dac6;
+      --ink:#2f241d;
+      --muted:#7b6859;
+      --accent:#8c2325;
+      --accent-2:#a83330;
+      --green:#1f5e46;
+      --green-bg:#eaf5ef;
+      --warn:#9b5b15;
+      --warn-bg:#fdf3e4;
+      --danger:#9a242b;
+      --danger-bg:#fdeeee;
+      --radius:14px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+      background:var(--bg);
+      color:var(--ink);
+      line-height:1.55;
+      -webkit-font-smoothing:antialiased;
+    }
+    a{color:var(--green);text-decoration:none}
+    a:hover{text-decoration:underline}
+    .wrap{max-width:1160px;margin:0 auto;padding:24px 18px 64px}
+    .topbar{
+      display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+      padding:14px 18px;background:var(--paper);border:1px solid var(--line);
+      border-radius:var(--radius);margin-bottom:18px;
+      box-shadow:0 6px 20px rgba(47,36,29,.05);
+    }
+    .brand h1{margin:0;font-size:18px;letter-spacing:.02em}
+    .brand p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+    .top-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .btn{
+      display:inline-flex;align-items:center;justify-content:center;gap:6px;
+      padding:9px 14px;border-radius:10px;border:1px solid var(--line);
+      background:#fff;color:var(--ink);font-size:13px;font-weight:600;
+      cursor:pointer;transition:.15s;
+    }
+    .btn:hover:not(:disabled){background:#faf4ea}
+    .btn:disabled{opacity:.55;cursor:not-allowed}
+    .btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+    .btn-primary:hover:not(:disabled){background:var(--accent-2)}
+    .btn-green{background:var(--green);border-color:var(--green);color:#fff}
+    .btn-green:hover:not(:disabled){filter:brightness(1.08)}
+    .btn-danger{color:var(--danger);border-color:#ebc7ca;background:#fff8f8}
+    .btn-danger:hover:not(:disabled){background:var(--danger-bg)}
+    .btn-sm{padding:5px 10px;font-size:12px;border-radius:8px}
+
+    .auth-shell{
+      max-width:440px;margin:64px auto;background:var(--paper);
+      border:1px solid var(--line);border-radius:18px;padding:28px 24px;
+      box-shadow:0 16px 40px rgba(47,36,29,.08);
+    }
+    .auth-shell h2{margin:0 0 6px;font-size:20px}
+    .auth-shell p{margin:0 0 18px;font-size:13px;color:var(--muted)}
+    .field{display:block;margin-bottom:14px}
+    .field span{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:5px}
+    .input,select,textarea{
+      width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;
+      background:#fff;color:var(--ink);font-size:14px;font-family:inherit;
+    }
+    .input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+    .err-msg{color:var(--danger);font-size:12px;min-height:18px;margin-bottom:8px}
+
+    .stats{
+      display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+      gap:12px;margin-bottom:18px;
+    }
+    .stat{
+      background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);
+      padding:14px 16px;
+    }
+    .stat b{display:block;font-size:24px;margin-top:4px;color:var(--ink)}
+    .stat span{font-size:12px;color:var(--muted)}
+
+    .grid-2{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;margin-bottom:18px}
+    @media(max-width:860px){.grid-2{grid-template-columns:1fr}}
+    .card{
+      background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);
+      padding:18px;margin-bottom:16px;
+    }
+    .card h2{margin:0 0 4px;font-size:16px}
+    .card .sub{margin:0 0 14px;font-size:12px;color:var(--muted)}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+    .row .field{flex:1;min-width:110px;margin-bottom:0}
+
+    .share-url-bar{
+      display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+      padding:10px 12px;border-radius:10px;background:#f9f4eb;border:1px solid #e5d6be;
+      margin-bottom:12px;
+    }
+    .share-url-bar code{
+      flex:1;min-width:200px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+      font-size:13px;word-break:break-all;color:var(--ink);font-weight:600;
+    }
+    .toggle-row{
+      display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+      padding-top:10px;border-top:1px dashed #e5d6be;
+    }
+    .output-box{
+      margin-top:14px;padding:12px;border-radius:10px;background:#f9f4eb;
+      border:1px dashed #d6c5ab;
+    }
+    .output-box textarea{
+      min-height:92px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+      font-size:12px;resize:vertical;margin-bottom:8px;
+    }
+
+    .tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+    .tab-group{display:flex;gap:8px;flex-wrap:wrap}
+    .tab{
+      padding:8px 14px;border-radius:999px;border:1px solid var(--line);
+      background:var(--paper);color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;
+    }
+    .tab.is-active{background:var(--ink);border-color:var(--ink);color:#fff}
+    .search-box{max-width:280px;min-width:180px}
+
+    .table-wrap{overflow-x:auto}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{text-align:left;padding:10px 10px;border-bottom:1px solid #efe7da;vertical-align:top}
+    th{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap}
+    .mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px}
+    .pill{
+      display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap;
+    }
+    .pill-green{background:var(--green-bg);color:var(--green)}
+    .pill-warn{background:var(--warn-bg);color:var(--warn)}
+    .pill-danger{background:var(--danger-bg);color:var(--danger)}
+    .pill-muted{background:#eee7dc;color:var(--muted)}
+    .ops{display:flex;gap:6px;flex-wrap:wrap}
+    .empty{padding:24px;text-align:center;color:var(--muted);font-size:13px}
+
+    .modal-mask{
+      position:fixed;inset:0;background:rgba(28,20,16,.5);display:none;
+      align-items:center;justify-content:center;padding:16px;z-index:100;
+    }
+    .modal-mask.is-open{display:flex}
+    .modal{
+      width:100%;max-width:640px;max-height:85vh;overflow:auto;
+      background:var(--paper);border-radius:16px;padding:20px;border:1px solid var(--line);
+    }
+    .modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+    .modal-head h3{margin:0;font-size:16px}
+    .toast{
+      position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(16px);
+      background:rgba(36,27,22,.92);color:#fff;padding:10px 16px;border-radius:999px;
+      font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:200;
+    }
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+    [hidden]{display:none!important}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- 登录 / 首次初始化 -->
+    <section id="authSection" class="auth-shell" hidden>
+      <h2 id="authTitle">商家管理后台登录</h2>
+      <p id="authDesc">请输入管理员密码，管理自助提取开关、卡密与单设备/IP 绑定状态。</p>
+      <form id="authForm">
+        <label class="field">
+          <span id="passLabel">管理员密码</span>
+          <input id="adminPass" class="input" type="password" minlength="1" maxlength="100" required autocomplete="current-password" placeholder="请输入密码">
+        </label>
+        <label class="field" id="passConfirmWrap" hidden>
+          <span>再次确认密码（至少 8 位）</span>
+          <input id="adminPassConfirm" class="input" type="password" minlength="8" maxlength="100" autocomplete="new-password" placeholder="请再次输入密码">
+        </label>
+        <div id="authErr" class="err-msg"></div>
+        <button id="btnAuthSubmit" class="btn btn-primary" style="width:100%" type="submit">登录后台</button>
+      </form>
+      <p style="margin-top:14px;font-size:12px;color:var(--muted)">
+        提示：在 Netlify 环境变量中设置 <code class="mono">ADMIN_PASSWORD</code> 可随时覆盖或重置后台密码。
+      </p>
+    </section>
+
+    <!-- 管理主界面 -->
+    <main id="appSection" hidden>
+      <header class="topbar">
+        <div class="brand">
+          <h1>小熊来信 · 商家卡密与设备管理后台</h1>
+          <p>统一首页自助领码（每 IP/设备限领 1 次）· 自动填码解锁 · 单设备绑定防转发 · 制作次数不限制</p>
+        </div>
+        <div class="top-actions">
+          <a class="btn" href="/" target="_blank" rel="noopener">打开前台首页 ↗</a>
+          <button class="btn" id="btnRefresh" type="button">刷新数据</button>
+          <button class="btn btn-danger" id="btnAdminLogout" type="button">退出登录</button>
+        </div>
+      </header>
+
+      <section class="stats">
+        <div class="stat"><span>自助提取总卡密</span><b id="stSelfClaims">0</b></div>
+        <div class="stat"><span>全部卡密总数</span><b id="stTotalLicenses">0</b></div>
+        <div class="stat"><span>活跃已绑定设备</span><b id="stBoundLicenses">0</b></div>
+        <div class="stat"><span>已停用卡密</span><b id="stRevokedLicenses">0</b></div>
+        <div class="stat"><span>云端贺卡总数</span><b id="stTotalCards">0</b></div>
+      </section>
+
+      <section class="grid-2">
+        <!-- 统一发给买家的网址与自助提取开关 -->
+        <div class="card">
+          <h2>发给买家的统一网址（无需生成额外链接）</h2>
+          <p class="sub">所有买家直接发下面这同一个网址即可。买家打开后直接点击「一键提取专属卡密」，每个 IP / 设备仅限提取 1 次，领取后自动填码进入制作中心（不限制作次数）。</p>
+          <div class="share-url-bar">
+            <code id="buyerHomeUrl">—</code>
+            <button class="btn btn-sm btn-green" id="btnCopyHomeUrl" type="button">复制买家网址</button>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <strong style="font-size:13px">首页自助提取卡密开关：</strong>
+              <span id="selfClaimStatePill" class="pill pill-green">已开启</span>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px" id="selfClaimStateDesc">新访客可在首页一键提取 1 个专属卡密（按 IP/设备限 1 次）。</div>
+            </div>
+            <button class="btn btn-sm" id="btnToggleSelfClaim" type="button">暂停自助提取</button>
+          </div>
+        </div>
+
+        <!-- 备用：直接生成卡密 -->
+        <div class="card">
+          <h2>备用：手动补发卡密</h2>
+          <p class="sub">若遇到特殊买家需要人工补发，可直接生成未绑定的 <code class="mono">BEAR-XXXX-XXXX</code> 卡密（不限制作次数，首次登录自动绑定设备）。</p>
+          <div class="row">
+            <label class="field" style="max-width:100px">
+              <span>数量</span>
+              <input id="licCount" class="input" type="number" min="1" max="100" value="1">
+            </label>
+            <label class="field" style="max-width:100px">
+              <span>前缀</span>
+              <input id="licPrefix" class="input" type="text" maxlength="8" value="BEAR">
+            </label>
+            <label class="field">
+              <span>备注（选填）</span>
+              <input id="licNote" class="input" type="text" maxlength="100" placeholder="如：售后补发">
+            </label>
+            <button id="btnGenLicenses" class="btn btn-primary" type="button">生成卡密</button>
+          </div>
+          <div id="licOutput" class="output-box" hidden>
+            <textarea id="licOutputText" readonly></textarea>
+            <div class="row" style="justify-content:space-between;align-items:center">
+              <span style="font-size:12px;color:var(--muted)" id="licOutputTip"></span>
+              <button class="btn btn-sm btn-green" id="btnCopyLicCodes" type="button">复制全部卡密</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="tabs">
+          <div class="tab-group">
+            <button class="tab is-active" data-tab="licenses" type="button">买家卡密与设备绑定 (<span id="tabLicensesNum">0</span>)</button>
+          </div>
+          <input id="searchInput" class="input search-box" type="search" placeholder="搜索卡密 / IP / 设备 / 备注">
+        </div>
+
+        <div id="licensesPanel" class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>卡密 / 来源</th>
+                <th>状态</th>
+                <th>设备与 IP 绑定</th>
+                <th>已建贺卡</th>
+                <th>备注 / 活跃时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="licensesTbody"></tbody>
+          </table>
+          <div id="licensesEmpty" class="empty" hidden>暂无买家卡密记录。</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 查看贺卡弹窗 -->
+  <div id="cardsModal" class="modal-mask" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="cardsModalTitle">贺卡列表</h3>
+        <button class="btn btn-sm" id="btnCloseModal" type="button">关闭</button>
+      </div>
+      <div id="cardsModalBody"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function(){
+      var $ = function(s){ return document.querySelector(s); };
+      var state = {
+        mode: 'login',
+        selfClaimEnabled: true,
+        licenses: [],
+        lastLicenseItems: []
+      };
+
+      function esc(s){
+        return String(s == null ? '' : s)
+          .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+          .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+      }
+      function fmtTime(iso){
+        if (!iso) return '—';
+        var d = new Date(iso);
+        if (isNaN(d.getTime())) return '—';
+        return d.toLocaleString('zh-CN', { month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' });
+      }
+      function toast(msg){
+        var el = $('#toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(el.__t);
+        el.__t = setTimeout(function(){ el.classList.remove('show'); }, 2200);
+      }
+      function copyText(text){
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text).then(function(){ return true; }).catch(function(){ return fallbackCopy(text); });
+        }
+        return Promise.resolve(fallbackCopy(text));
+      }
+      function fallbackCopy(text){
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch(_){}
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      async function api(action, opts){
+        var o = Object.assign({ credentials: 'same-origin' }, opts || {});
+        if (o.body && typeof o.body !== 'string') {
+          o.headers = Object.assign({ 'Content-Type': 'application/json' }, o.headers || {});
+          o.body = JSON.stringify(o.body);
+        }
+        var url = '/api/admin?action=' + encodeURIComponent(action) + (o.query ? '&' + o.query : '');
+        var res = await fetch(url, o);
+        var json = await res.json().catch(function(){ return {}; });
+        if (!res.ok || !json.ok) {
+          var err = new Error(json.error || ('请求失败 (' + res.status + ')'));
+          err.status = res.status;
+          throw err;
+        }
+        return json;
+      }
+
+      function showAuth(mode){
+        state.mode = mode;
+        $('#appSection').hidden = true;
+        $('#authSection').hidden = false;
+        $('#authErr').textContent = '';
+        $('#adminPass').value = '';
+        $('#adminPassConfirm').value = '';
+        if (mode === 'setup') {
+          $('#authTitle').textContent = '首次初始化管理员密码';
+          $('#authDesc').textContent = '当前尚未设置后台密码，请先设置一个至少 8 位的管理员密码（初始化后即自动锁定，无法重复设置）。';
+          $('#passLabel').textContent = '设置管理员密码（至少 8 位）';
+          $('#passConfirmWrap').hidden = false;
+          $('#adminPassConfirm').required = true;
+          $('#btnAuthSubmit').textContent = '初始化并进入后台';
+        } else {
+          $('#authTitle').textContent = '商家管理后台登录';
+          $('#authDesc').textContent = '请输入管理员密码，管理自助提取开关、卡密与单设备/IP 绑定状态。';
+          $('#passLabel').textContent = '管理员密码';
+          $('#passConfirmWrap').hidden = true;
+          $('#adminPassConfirm').required = false;
+          $('#btnAuthSubmit').textContent = '登录后台';
+        }
+      }
+
+      function showApp(){
+        $('#authSection').hidden = true;
+        $('#appSection').hidden = false;
+        $('#buyerHomeUrl').textContent = location.origin + '/';
+      }
+
+      function renderSelfClaimToggle(){
+        var on = state.selfClaimEnabled !== false;
+        var pill = $('#selfClaimStatePill');
+        pill.textContent = on ? '已开启' : '已暂停';
+        pill.className = 'pill ' + (on ? 'pill-green' : 'pill-warn');
+        $('#selfClaimStateDesc').textContent = on
+          ? '新访客可在首页一键提取 1 个专属卡密（按 IP / 设备限领 1 次）。'
+          : '当前已暂停新访客自助提取，仅已领过卡密的买家可正常使用。';
+        var btn = $('#btnToggleSelfClaim');
+        btn.textContent = on ? '暂停自助提取' : '恢复开启自助提取';
+        btn.className = 'btn btn-sm ' + (on ? 'btn-danger' : 'btn-green');
+      }
+
+      async function loadOverview(){
+        try {
+          var data = await api('overview');
+          state.licenses = data.licenses || [];
+          state.selfClaimEnabled = data.settings ? data.settings.selfClaimEnabled !== false : true;
+          var st = data.stats || {};
+          $('#stSelfClaims').textContent = st.selfClaimedLicenses || 0;
+          $('#stTotalLicenses').textContent = st.totalLicenses || 0;
+          $('#stBoundLicenses').textContent = st.boundLicenses || 0;
+          $('#stRevokedLicenses').textContent = st.revokedLicenses || 0;
+          $('#stTotalCards').textContent = st.totalCards || 0;
+          $('#tabLicensesNum').textContent = state.licenses.length;
+          renderSelfClaimToggle();
+          renderTables();
+        } catch (e) {
+          if (e.status === 401) {
+            showAuth('login');
+            return;
+          }
+          toast(e.message || '加载失败');
+        }
+      }
+
+      function matchesQuery(items, q){
+        if (!q) return items;
+        var kw = q.toLowerCase();
+        return items.filter(function(item){
+          return JSON.stringify(item).toLowerCase().indexOf(kw) !== -1;
+        });
+      }
+
+      function sourceLabel(src){
+        if (src === 'self-claim') return '首页自助提取';
+        if (src === 'claim-link') return '一次性提卡链接';
+        return '后台手动生成';
+      }
+
+      function renderTables(){
+        var q = ($('#searchInput').value || '').trim();
+        var licenses = matchesQuery(state.licenses, q);
+
+        $('#licensesEmpty').hidden = licenses.length > 0;
+        $('#licensesTbody').innerHTML = licenses.map(function(l){
+          var statusPill = l.revoked
+            ? '<span class="pill pill-danger">已停用</span>'
+            : (l.deviceBound ? '<span class="pill pill-green">已绑定设备</span>' : '<span class="pill pill-warn">待首次绑定</span>');
+          var bindInfo = l.deviceBound
+            ? '<div class="mono">首 IP: ' + esc(l.boundIp || l.originIp || '—') + '</div>'
+              + (l.lastIp && l.lastIp !== l.boundIp ? '<div class="mono" style="color:var(--muted)">近 IP: ' + esc(l.lastIp) + '</div>' : '')
+              + '<div style="font-size:11px;color:var(--muted)">' + esc(l.boundUserAgent || '') + (l.bindingResetCount ? ' · 重置 ' + l.bindingResetCount + ' 次' : '') + '</div>'
+            : '<span style="color:var(--muted)">未绑定（首次输入自动锁定）</span>'
+              + (l.originIp ? '<div class="mono" style="font-size:11px;color:var(--muted)">原 IP: ' + esc(l.originIp) + '</div>' : '');
+          var releaseIpBtn = l.originIp && l.originIp !== 'unknown'
+            ? '<button class="btn btn-sm" data-act="release-ip" data-ip="' + esc(l.originIp) + '">释放 IP 限领</button>'
+            : '';
+          return '<tr>'
+            + '<td><div class="mono"><b>' + esc(l.code) + '</b></div><div style="font-size:11px;color:var(--muted)">' + esc(sourceLabel(l.source)) + '</div></td>'
+            + '<td>' + statusPill + '<div style="font-size:11px;color:var(--green);margin-top:3px">不限次数</div></td>'
+            + '<td>' + bindInfo + '</td>'
+            + '<td><b>' + l.activeCardCount + '</b> 张<div style="font-size:11px;color:' + (l.usedCount >= (l.softLimit || 50) ? 'var(--danger);font-weight:600' : 'var(--muted)') + '">累计 ' + l.usedCount + ' / ' + (l.softLimit || 50) + ' 次</div></td>'
+            + '<td><div>' + esc(l.note || '—') + '</div><div style="font-size:11px;color:var(--muted)">近活跃：' + fmtTime(l.lastUsedAt || l.createdAt) + '</div></td>'
+            + '<td><div class="ops">'
+            + '<button class="btn btn-sm" data-act="copy-lic" data-code="' + esc(l.code) + '">复制卡密</button>'
+            + '<button class="btn btn-sm" data-act="view-cards" data-code="' + esc(l.code) + '">查看贺卡</button>'
+            + '<button class="btn btn-sm" data-act="reset-bind" data-code="' + esc(l.code) + '">重置设备绑定</button>'
+            + releaseIpBtn
+            + '<button class="btn btn-sm ' + (l.revoked ? 'btn-green' : 'btn-danger') + '" data-act="toggle-revoke" data-code="' + esc(l.code) + '" data-revoked="' + (l.revoked ? '1' : '0') + '">' + (l.revoked ? '恢复启用' : '停用') + '</button>'
+            + '</div></td>'
+            + '</tr>';
+        }).join('');
+      }
+
+      async function openCardsModal(code){
+        $('#cardsModalTitle').textContent = '卡密 ' + code + ' 的云端贺卡';
+        $('#cardsModalBody').innerHTML = '<div class="empty">正在加载...</div>';
+        $('#cardsModal').classList.add('is-open');
+        try {
+          var res = await api('license-cards', { query: 'code=' + encodeURIComponent(code) });
+          var cards = res.cards || [];
+          if (!cards.length) {
+            $('#cardsModalBody').innerHTML = '<div class="empty">该卡密目前没有有效云端贺卡。</div>';
+            return;
+          }
+          $('#cardsModalBody').innerHTML = '<table><thead><tr><th>标题 / 收件人</th><th>更新时间</th><th>操作</th></tr></thead><tbody>'
+            + cards.map(function(c){
+              var share = location.origin + '/?c=' + encodeURIComponent(c.id);
+              return '<tr>'
+                + '<td><b>' + esc(c.title) + '</b><div style="font-size:12px;color:var(--muted)">致：' + esc(c.to) + ' · <span class="mono">' + esc(c.id) + '</span></div></td>'
+                + '<td style="font-size:12px">' + fmtTime(c.updatedAt || c.createdAt) + '</td>'
+                + '<td><div class="ops"><a class="btn btn-sm" href="' + esc(share) + '" target="_blank" rel="noopener">查看</a><button class="btn btn-sm btn-danger" data-modal-del="' + esc(c.id) + '" data-lic="' + esc(code) + '">删除</button></div></td>'
+                + '</tr>';
+            }).join('') + '</tbody></table>';
+        } catch (e) {
+          $('#cardsModalBody').innerHTML = '<div class="empty">' + esc(e.message || '加载失败') + '</div>';
+        }
+      }
+
+      $('#authForm').addEventListener('submit', async function(ev){
+        ev.preventDefault();
+        var pass = $('#adminPass').value;
+        var errEl = $('#authErr');
+        errEl.textContent = '';
+        if (state.mode === 'setup') {
+          if (pass.length < 8) { errEl.textContent = '管理员密码至少需要 8 位'; return; }
+          if (pass !== $('#adminPassConfirm').value) { errEl.textContent = '两次输入的密码不一致'; return; }
+        }
+        var btn = $('#btnAuthSubmit');
+        btn.disabled = true;
+        try {
+          await api(state.mode === 'setup' ? 'setup' : 'login', {
+            method: 'POST',
+            body: { password: pass }
+          });
+          showApp();
+          await loadOverview();
+          toast(state.mode === 'setup' ? '管理员密码已初始化' : '欢迎回来');
+        } catch (e) {
+          errEl.textContent = e.message || '操作失败';
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      $('#btnRefresh').addEventListener('click', loadOverview);
+      $('#btnAdminLogout').addEventListener('click', async function(){
+        await api('logout', { method: 'POST' }).catch(function(){});
+        showAuth('login');
+        toast('已退出后台');
+      });
+
+      $('#btnCopyHomeUrl').addEventListener('click', function(){
+        copyText(location.origin + '/').then(function(){ toast('已复制买家统一网址'); });
+      });
+
+      $('#btnToggleSelfClaim').addEventListener('click', async function(){
+        var next = !state.selfClaimEnabled;
+        if (!confirm(next ? '确认恢复开启首页自助提取卡密？' : '确认暂停首页自助提取卡密？（已领取卡密的买家不受影响）')) return;
+        var btn = this;
+        btn.disabled = true;
+        try {
+          var res = await api('set-settings', { method: 'POST', body: { selfClaimEnabled: next } });
+          state.selfClaimEnabled = res.settings.selfClaimEnabled;
+          renderSelfClaimToggle();
+          toast(state.selfClaimEnabled ? '已开启首页自助提取' : '已暂停首页自助提取');
+        } catch (e) {
+          toast(e.message || '设置失败');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      $('#btnGenLicenses').addEventListener('click', async function(){
+        var btn = this;
+        btn.disabled = true;
+        try {
+          var res = await api('create-licenses', {
+            method: 'POST',
+            body: {
+              count: Number($('#licCount').value) || 1,
+              prefix: $('#licPrefix').value || 'BEAR',
+              note: $('#licNote').value || ''
+            }
+          });
+          state.lastLicenseItems = res.items || [];
+          $('#licOutputText').value = state.lastLicenseItems.map(function(i){ return i.code; }).join('\n');
+          $('#licOutputTip').textContent = '已生成 ' + state.lastLicenseItems.length + ' 张不限次数卡密';
+          $('#licOutput').hidden = false;
+          await loadOverview();
+          toast('已生成 ' + state.lastLicenseItems.length + ' 张卡密');
+        } catch (e) {
+          toast(e.message || '生成失败');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+      $('#btnCopyLicCodes').addEventListener('click', function(){
+        var text = state.lastLicenseItems.map(function(i){ return i.code; }).join('\n');
+        if (!text) return;
+        copyText(text).then(function(){ toast('已复制全部卡密'); });
+      });
+
+      $('#searchInput').addEventListener('input', renderTables);
+
+      document.addEventListener('click', async function(ev){
+        var btn = ev.target.closest('button[data-act]');
+        if (btn) {
+          var act = btn.getAttribute('data-act');
+          var code = btn.getAttribute('data-code');
+          if (act === 'copy-lic') {
+            copyText(code).then(function(){ toast('卡密已复制：' + code); });
+            return;
+          }
+          if (act === 'view-cards') {
+            openCardsModal(code);
+            return;
+          }
+          if (act === 'reset-bind') {
+            if (!confirm('确认重置卡密 ' + code + ' 的设备绑定？原设备登录态将立即失效，买家可凭该卡密在新设备上重新绑定。')) return;
+            await api('reset-binding', { method: 'POST', body: { code: code } });
+            await loadOverview();
+            toast('设备绑定已重置');
+            return;
+          }
+          if (act === 'release-ip') {
+            var ip = btn.getAttribute('data-ip');
+            if (!confirm('确认释放 IP（' + ip + '）的自助领取限制？释放后该 IP 可在首页重新提取 1 次新卡密。')) return;
+            await api('release-ip', { method: 'POST', body: { ip: ip } });
+            toast('已释放该 IP 的领取限制');
+            return;
+          }
+          if (act === 'toggle-revoke') {
+            var nextRevoked = btn.getAttribute('data-revoked') !== '1';
+            if (!confirm((nextRevoked ? '确认停用卡密 ' : '确认恢复启用卡密 ') + code + '？')) return;
+            await api('toggle-revoke', { method: 'POST', body: { code: code, revoked: nextRevoked } });
+            await loadOverview();
+            toast(nextRevoked ? '卡密已停用' : '卡密已恢复');
+            return;
+          }
+        }
+
+        var delBtn = ev.target.closest('button[data-modal-del]');
+        if (delBtn) {
+          var cid = delBtn.getAttribute('data-modal-del');
+          var lic = delBtn.getAttribute('data-lic');
+          if (!confirm('确认永久删除贺卡 ' + cid + '？')) return;
+          await api('delete-card', { method: 'POST', body: { id: cid } });
+          toast('贺卡已删除');
+          await openCardsModal(lic);
+          await loadOverview();
+        }
+      });
+
+      $('#btnCloseModal').addEventListener('click', function(){ $('#cardsModal').classList.remove('is-open'); });
+      $('#cardsModal').addEventListener('click', function(ev){ if (ev.target === this) this.classList.remove('is-open'); });
+
+      async function init(){
+        try {
+          var st = await api('status');
+          if (!st.initialized) {
+            showAuth('setup');
+          } else if (!st.authenticated) {
+            showAuth('login');
+          } else {
+            showApp();
+            await loadOverview();
+          }
+        } catch (e) {
+          showAuth('login');
+          $('#authErr').textContent = e.message || '无法连接管理接口';
+        }
+      }
+      init();
+    })();
+  </script>
+</body>
+</html>

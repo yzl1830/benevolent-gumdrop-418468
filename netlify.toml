@@ -1,32 +1,26 @@
-functionsDirectory = "D:\\yzl_work\\landvance_project\\111\\bear-letter-netlify-cloud\\netlify\\functions"
-functionsDirectoryOrigin = "config"
-plugins = []
-headers = []
-redirects = []
-
 [build]
-publish = "D:\\yzl_work\\landvance_project\\111\\bear-letter-netlify-cloud\\public"
-publishOrigin = "config"
-command = "npm run build"
-commandOrigin = "config"
-functions = "D:\\yzl_work\\landvance_project\\111\\bear-letter-netlify-cloud\\netlify\\functions"
+  publish = "dist"
+  command = "npm run build"
+  functions = "netlify/functions"
 
-  [build.environment]
+[build.environment]
   NODE_VERSION = "22"
 
-  [build.processing]
-
-    [build.processing.css]
-
-    [build.processing.html]
-
-    [build.processing.images]
-
-    [build.processing.js]
-
-  [build.services]
-
 [functions]
-
-  [functions."*"]
   node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/admin"
+  to = "/admin.html"
+  status = 200
+
+[[headers]]
+  for = "/admin.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
