@@ -6,7 +6,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = resolve(__dirname, '..');
 const distDir = resolve(rootDir, 'dist');
 
-const STATIC_FILES = ['index.html', 'admin.html'];
+const STATIC_FILES = ['index.html', 'admin.html', 'bgm.m4a'];
 
 const CF_HEADERS = `/admin
   X-Robots-Tag: noindex, nofollow
@@ -18,6 +18,10 @@ const CF_HEADERS = `/admin
 
 /index.html
   Cache-Control: public, max-age=0, must-revalidate
+
+/bgm.m4a
+  Content-Type: audio/mp4
+  Cache-Control: public, max-age=86400
 `;
 
 await rm(distDir, { recursive: true, force: true });
