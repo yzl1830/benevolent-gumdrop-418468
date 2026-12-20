@@ -822,18 +822,18 @@ img{max-width:100%;display:block}
   font-family:"PingFang SC","Microsoft YaHei",sans-serif;font-size:12px!important;
   white-space:nowrap;letter-spacing:.03em;
 }
-.scene:not(.scene--pv) .corner-actions{position:fixed;z-index:70}
+.scene:not(.scene--pv) .corner-actions{position:fixed;z-index:90}
 .bgm-toggle{
   display:inline-flex;align-items:center;justify-content:center;gap:5px;
   padding:7px 12px;border-radius:999px;
   border:1px solid var(--ui-line);background:#fffdf8;color:#3a332c;
   font-family:"PingFang SC","Microsoft YaHei",sans-serif;font-size:12px;font-weight:500;
-  white-space:nowrap;cursor:pointer;transition:.2s;order:2;
+  white-space:nowrap;flex:none;cursor:pointer;transition:.2s;order:2;
 }
 .bgm-toggle:hover{border-color:#cfa97a;background:#fff7e8}
 .bgm-toggle.on{background:#8c2b33;border-color:#8c2b33;color:#fffaf0}
 .gate-bgm-btn{
-  position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:14px;z-index:70;
+  position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:14px;z-index:90;
   box-shadow:0 6px 18px -8px rgba(42,24,12,.35);
 }
 
@@ -1289,7 +1289,7 @@ img{max-width:100%;display:block}
 
 /* 小熊风 · 角标按钮 & 返回按钮 & 弹窗层级修复 */
 .scene[data-style="bear"] .corner-actions{position:absolute;top:calc(18px + env(safe-area-inset-top,0px));right:18px;z-index:70}
-.scene:not(.scene--pv)[data-style="bear"] .corner-actions{position:fixed;top:calc(18px + env(safe-area-inset-top,0px));right:18px;z-index:70}
+.scene:not(.scene--pv)[data-style="bear"] .corner-actions{position:fixed;top:calc(18px + env(safe-area-inset-top,0px));right:18px;z-index:90}
 .scene[data-style="bear"] .card-close{
   position:absolute;left:18px;top:calc(18px + env(safe-area-inset-top,0px));z-index:30;
   background:rgba(250,244,230,.88);
@@ -1620,11 +1620,14 @@ body{background:var(--grain),#f5f0e6;color:#3a362f}
 .scene .paper,.extra-panel{overscroll-behavior:contain}
 @media (max-width:1050px) and (min-width:901px){.layout{grid-template-columns:minmax(0,1fr) 420px;padding:20px;gap:18px}}
 @media(max-width:900px){
- .topbar{padding:10px 14px}
- .brand-mark{height:34px;width:34px;margin-right:6px}
- .brand-txt b{font-size:16px;letter-spacing:.04em}
- .quicklook{font-size:13px;padding:9px 12px;margin-left:4px}
- .draft-pill{font-size:10px;padding:0}
+ .topbar{padding:10px 12px;gap:8px;flex-wrap:nowrap}
+ .brand{flex:1 1 auto;min-width:0;gap:8px}
+ .brand-mark{height:32px;width:32px;margin-right:0}
+ .brand-txt{min-width:0}
+ .brand-txt b{font-size:15px;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .quicklook{font-size:12.5px;padding:8px 11px;margin-left:0;white-space:nowrap;flex:none}
+ .bgm-toggle{font-size:12px;padding:7px 10px;white-space:nowrap;flex:none}
+ .draft-pill{font-size:11px;padding:4px 8px;white-space:nowrap;flex:none}
  .layout{display:block;padding:12px 12px 22px;max-width:570px}
  .pv-head{margin:1px 2px 9px}
  .pv-frame{width:100%;height:55vh;height:55svh;min-height:380px;max-height:610px;border-radius:10px}
@@ -1640,8 +1643,9 @@ body{background:var(--grain),#f5f0e6;color:#3a362f}
  .scene[data-style=bear] .bear-shell{min-height:100vh;min-height:100dvh}
  .scene--pv[data-style=bear] .bear-shell{min-height:844px}
 }
-@media(max-width:440px){.draft-pill .dot{display:none}.brand-txt b{font-size:15px}.quicklook{font-size:12px}.draft-pill{max-width:82px;overflow:hidden;white-space:normal;line-height:1.3}}
-@media(max-width:365px){.art-choice{font-size:11px}.steps button{font-size:13px}.draft-pill{display:none}.field>span em{font-size:10px}.scene[data-style=bear] .bear-stage .open-btn{font-size:14px}}
+@media(max-width:680px){.draft-pill{display:none}}
+@media(max-width:440px){.brand-txt b{font-size:14.5px}.quicklook{font-size:12px;padding:7px 10px}.bgm-toggle{font-size:11.5px;padding:6px 9px}}
+@media(max-width:365px){.art-choice{font-size:11px}.steps button{font-size:13px}.field>span em{font-size:10px}.scene[data-style=bear] .bear-stage .open-btn{font-size:14px}}
 .candles{gap:0}.candles .cd{margin:0 14px;background:repeating-linear-gradient(146deg,#ffefdb 0 5px,#dc8875 5px 9px)}
 .cake-icing:before{background:radial-gradient(ellipse 15.5px 14px at 50% 0,#fffaf1 95%,transparent 100%) 0 0/31px 100% repeat-x;bottom:-14px;height:17px}
 .cake-icing:after{content:"";position:absolute;left:16px;right:16px;height:14px;top:11px;background:radial-gradient(circle at 4px 6px,#b77d37 0 2px,transparent 2.8px) 0 0 / 15px 14px repeat-x}
