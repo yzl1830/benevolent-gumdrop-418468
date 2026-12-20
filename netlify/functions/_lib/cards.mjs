@@ -78,11 +78,10 @@ export async function issueBuyerToken(store, lic, deviceHash) {
 }
 
 /**
- * Verifies buyer Bearer token AND enforces Mode 2 binding:
+ * Verifies buyer Bearer token (no IP or single-device restriction):
  * - Token signature valid
  * - License exists and not revoked
- * - Token version matches license.bindingResetCount (revokes old sessions on reset)
- * - HttpOnly device cookie hash matches license.boundDeviceHash
+ * - Token version matches license.bindingResetCount (allows admin force-logout)
  */
 export async function verifyBuyerAuth(req, context, store) {
   const token = getBearerToken(req);
@@ -104,18 +103,11 @@ export async function verifyBuyerAuth(req, context, store) {
     return { ok: false, status: 403, error: '该兑换码已被停用或撤销，请联系客服' };
   }
   if (Number(payload.v || 0) !== Number(lic.bindingResetCount || 0)) {
-    return { ok: false, status: 401, error: '设备绑定已重置，请重新输入兑换码解锁' };
+    return { ok: false, status: 401, error: '登录状态已重置，请重新输入兑换码解锁' };
   }
 
   const rawDevice = getDeviceCookie(req);
   const incomingDeviceHash = rawDevice ? sha256Hex(rawDevice) : '';
-  if (!lic.boundDeviceHash || !incomingDeviceHash || incomingDeviceHash !== lic.boundDeviceHash || payload.dh !== lic.boundDeviceHash) {
-    return {
-      ok: false,
-      status: 403,
-      error: '登录凭证与当前设备不匹配（每张卡密仅限绑定 1 台设备），请使用原设备或联系客服重置绑定',
-    };
-  }
 
   return {
     ok: true,

@@ -96,23 +96,11 @@ export async function verifyBuyerAuth(req, env, store) {
     return { ok: false, status: 403, error: '该兑换码已被停用或撤销，请联系客服' };
   }
   if (Number(payload.v || 0) !== Number(lic.bindingResetCount || 0)) {
-    return { ok: false, status: 401, error: '设备绑定已重置，请重新输入兑换码解锁' };
+    return { ok: false, status: 401, error: '登录状态已重置，请重新输入兑换码解锁' };
   }
 
   const rawDevice = getDeviceCookie(req);
   const incomingDeviceHash = rawDevice ? await sha256Hex(rawDevice) : '';
-  if (
-    !lic.boundDeviceHash ||
-    !incomingDeviceHash ||
-    incomingDeviceHash !== lic.boundDeviceHash ||
-    payload.dh !== lic.boundDeviceHash
-  ) {
-    return {
-      ok: false,
-      status: 403,
-      error: '登录凭证与当前设备不匹配（每张卡密仅限绑定 1 台设备），请使用原设备或联系客服重置绑定',
-    };
-  }
 
   return {
     ok: true,

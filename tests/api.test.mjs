@@ -30,7 +30,7 @@ function makeReq(path, { method = 'GET', body, headers = {}, ip = '10.0.0.1', ua
   return { req, ctx: { ip } };
 }
 
-test('unified homepage 1-click self-claim: 1 per IP/device, auto-unlock, Mode 2 device binding, unlimited cards, admin controls', async () => {
+test('unified homepage 1-click self-claim: no IP limit, no single-device lock, auto-unlock, unlimited cards, admin controls', async () => {
   const memStore = createMemoryStore();
   setTestStore(memStore);
   resetCachedSecret();
@@ -88,15 +88,15 @@ test('unified homepage 1-click self-claim: 1 per IP/device, auto-unlock, Mode 2 
     assert.match(res.headers.get('set-cookie') || '', /HttpOnly/i);
   }
 
-  // 4. Another browser/person on the SAME IP 111.111.111.111 (no device cookie) -> cannot spy code, cannot claim 2nd time!
+  // 4. Another browser/person on the SAME IP 111.111.111.111 (no device cookie) -> cannot spy Buyer A's code, CAN claim its own distinct code!
   {
     const { req, ctx } = makeReq('/api/auth?action=self-status', { ip: '111.111.111.111' });
     const res = await authHandler(req, ctx);
     const json = await res.json();
     assert.equal(res.status, 200);
-    assert.equal(json.ipClaimed, true);
+    assert.equal(json.ipClaimed, false);
     assert.equal(json.deviceClaimed, false);
-    assert.equal(json.canClaim, false);
+    assert.equal(json.canClaim, true);
     assert.equal(json.existingCode, ''); // NEVER leak Buyer A's code to another device
   }
   {
@@ -106,7 +106,11 @@ test('unified homepage 1-click self-claim: 1 per IP/device, auto-unlock, Mode 2 
       body: {},
     });
     const res = await authHandler(req, ctx);
-    assert.equal(res.status, 409);
+    const json = await res.json();
+    assert.equal(res.status, 200);
+    assert.equal(json.alreadyClaimed, false);
+    assert.ok(json.code.startsWith('BEAR-'));
+    assert.notEqual(json.code, buyerACode);
   }
 
   // 5. Buyer A's SAME device switches to 5G IP (123.45.67.89) -> recovers SAME code without generating a 2nd one!
@@ -124,15 +128,18 @@ test('unified homepage 1-click self-claim: 1 per IP/device, auto-unlock, Mode 2 
     assert.equal(json.code, buyerACode);
   }
 
-  // 6. Concurrent double self-claim race from a brand new IP 55.66.77.88 -> exactly 1 succeeds, 1 returns 409
+  // 6. Concurrent self-claim from two distinct devices on the same IP 55.66.77.88 -> both succeed with distinct codes!
   {
     const r1 = makeReq('/api/auth?action=self-claim', { method: 'POST', ip: '55.66.77.88', body: {} });
     const r2 = makeReq('/api/auth?action=self-claim', { method: 'POST', ip: '55.66.77.88', body: {} });
     const [res1, res2] = await Promise.all([authHandler(r1.req, r1.ctx), authHandler(r2.req, r2.ctx)]);
-    assert.deepEqual([res1.status, res2.status].sort(), [200, 409]);
+    assert.equal(res1.status, 200);
+    assert.equal(res2.status, 200);
+    const [j1, j2] = await Promise.all([res1.json(), res2.json()]);
+    assert.notEqual(j1.code, j2.code);
   }
 
-  // 7. Friend B on another device tries Buyer A's code OR stolen Bearer token -> BLOCKED 403
+  // 7. Buyer A opens another device/browser on a different IP and enters their code -> works seamlessly!
   {
     const { req, ctx } = makeReq('/api/auth?action=redeem', {
       method: 'POST',
@@ -140,7 +147,9 @@ test('unified homepage 1-click self-claim: 1 per IP/device, auto-unlock, Mode 2 
       body: { code: buyerACode },
     });
     const res = await authHandler(req, ctx);
-    assert.equal(res.status, 403);
+    const json = await res.json();
+    assert.equal(res.status, 200);
+    assert.equal(json.license.code, buyerACode);
   }
   {
     const { req, ctx } = makeReq('/api/auth?action=me', {
@@ -148,7 +157,7 @@ test('unified homepage 1-click self-claim: 1 per IP/device, auto-unlock, Mode 2 
       headers: { authorization: `Bearer ${buyerAToken}` },
     });
     const res = await authHandler(req, ctx);
-    assert.equal(res.status, 403);
+    assert.equal(res.status, 200);
   }
 
   // 8. Buyer A creates multiple cards (unlimited), recipient views without login, Buyer A edits & deletes

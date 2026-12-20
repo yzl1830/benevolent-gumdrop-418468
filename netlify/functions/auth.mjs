@@ -49,18 +49,10 @@ async function handleSelfStatus(req, context, store) {
     const devRec = await store.getJSON(`selfclaim-dev:${deviceHash}`);
     if (devRec && devRec.licenseCode) {
       const lic = await store.getJSON(`license:${devRec.licenseCode}`);
-      if (lic && !lic.revoked && lic.boundDeviceHash === deviceHash) {
+      if (lic && !lic.revoked) {
         deviceClaimed = true;
         existingCode = lic.code;
       }
-    }
-  }
-
-  let ipClaimed = false;
-  if (clientIp && clientIp !== 'unknown') {
-    const ipRec = await store.getJSON(`selfclaim-ip:${sha256Hex(clientIp)}`);
-    if (ipRec && ipRec.licenseCode) {
-      ipClaimed = true;
     }
   }
 
@@ -68,8 +60,8 @@ async function handleSelfStatus(req, context, store) {
     ok: true,
     selfClaimEnabled,
     deviceClaimed,
-    ipClaimed,
-    canClaim: selfClaimEnabled && !deviceClaimed && !ipClaimed,
+    ipClaimed: false,
+    canClaim: selfClaimEnabled && !deviceClaimed,
     existingCode,
   });
 }
@@ -90,7 +82,7 @@ async function handleSelfClaim(req, context, store) {
   const now = new Date().toISOString();
   const ua = summarizeUserAgent(req);
 
-  // 1. If this exact device already self-claimed earlier, recover its original license (never issue a 2nd one)
+  // 1. If this exact browser already self-claimed earlier, recover its original license (never issue a 2nd one)
   if (existingDeviceHash) {
     const devRec = await store.getJSON(`selfclaim-dev:${existingDeviceHash}`);
     if (devRec && devRec.licenseCode) {
@@ -99,24 +91,22 @@ async function handleSelfClaim(req, context, store) {
         if (lic.revoked) {
           return jsonResponse({ ok: false, error: '本设备已领取的卡密已被停用，请联系客服' }, 403);
         }
-        if (lic.boundDeviceHash === existingDeviceHash) {
-          const updatedLic = { ...lic, lastIp: clientIp, lastUsedAt: now };
-          await store.setJSON(`license:${lic.code}`, updatedLic);
-          const token = await issueBuyerToken(store, updatedLic, existingDeviceHash);
-          const cards = await listCardsForLicense(store, updatedLic);
-          return jsonResponse(
-            {
-              ok: true,
-              alreadyClaimed: true,
-              code: updatedLic.code,
-              token,
-              license: publicLicense(updatedLic),
-              cards,
-            },
-            200,
-            { 'Set-Cookie': buildDeviceSetCookie(req, existingRawDevice) }
-          );
-        }
+        const updatedLic = { ...lic, lastIp: clientIp, lastUsedAt: now };
+        await store.setJSON(`license:${lic.code}`, updatedLic);
+        const token = await issueBuyerToken(store, updatedLic, existingDeviceHash);
+        const cards = await listCardsForLicense(store, updatedLic);
+        return jsonResponse(
+          {
+            ok: true,
+            alreadyClaimed: true,
+            code: updatedLic.code,
+            token,
+            license: publicLicense(updatedLic),
+            cards,
+          },
+          200,
+          { 'Set-Cookie': buildDeviceSetCookie(req, existingRawDevice) }
+        );
       }
     }
   }
@@ -130,7 +120,7 @@ async function handleSelfClaim(req, context, store) {
     );
   }
 
-  // 3. Issue a brand new license, atomically enforcing 1 claim per IP and 1 claim per device
+  // 3. Issue a brand new license, atomically enforcing 1 claim per device (no IP limit)
   const rawDeviceId = existingRawDevice || randomToken(32);
   const deviceHash = sha256Hex(rawDeviceId);
 
@@ -153,33 +143,7 @@ async function handleSelfClaim(req, context, store) {
     cardIds: [],
   });
 
-  const ipKey = clientIp && clientIp !== 'unknown' ? `selfclaim-ip:${ipHash}` : '';
   const devKey = `selfclaim-dev:${deviceHash}`;
-
-  if (ipKey) {
-    const ipWrite = await store.setJSON(
-      ipKey,
-      {
-        ip: clientIp,
-        licenseCode: license.code,
-        deviceHash,
-        userAgent: ua,
-        claimedAt: now,
-      },
-      { onlyIfNew: true }
-    );
-    if (!ipWrite.modified) {
-      await store.delete(`license:${license.code}`);
-      return jsonResponse(
-        {
-          ok: false,
-          error:
-            '当前网络（IP）已领取过 1 次卡密，每个 IP 仅限提取 1 次。若您是原买家但清除了浏览器缓存或更换了浏览器，请在下方输入已保存的卡密，或联系客服重置绑定。',
-        },
-        409
-      );
-    }
-  }
 
   const devWrite = await store.setJSON(
     devKey,
@@ -191,7 +155,6 @@ async function handleSelfClaim(req, context, store) {
     { onlyIfNew: true }
   );
   if (!devWrite.modified) {
-    if (ipKey) await store.delete(ipKey);
     await store.delete(`license:${license.code}`);
     return jsonResponse(
       { ok: false, error: '本设备已领取过卡密，每台设备仅限提取 1 次。' },
@@ -350,52 +313,21 @@ async function handleRedeem(req, context, store) {
   }
 
   const existingRawDevice = getDeviceCookie(req);
-  const incomingDeviceHash = existingRawDevice ? sha256Hex(existingRawDevice) : '';
+  const rawDeviceId = existingRawDevice || randomToken(32);
+  const activeDeviceHash = sha256Hex(rawDeviceId);
   const now = new Date().toISOString();
   const ua = summarizeUserAgent(req);
 
-  let rawDeviceId = existingRawDevice;
-  let activeDeviceHash = incomingDeviceHash;
-
-  if (!lic.boundDeviceHash) {
-    // First-time binding (direct-issued license or after admin reset binding)
-    rawDeviceId = existingRawDevice || randomToken(32);
-    activeDeviceHash = sha256Hex(rawDeviceId);
-    const boundLic = {
-      ...lic,
-      boundDeviceHash: activeDeviceHash,
-      boundIp: clientIp,
-      lastIp: clientIp,
-      boundUserAgent: ua,
-      lastUsedAt: now,
-    };
-    const writeRes = await store.setJSON(`license:${code}`, boundLic, {
-      onlyIfMatch: entry.etag,
-    });
-    if (!writeRes.modified) {
-      return jsonResponse({ ok: false, error: '兑换码状态刚发生变化，请重试一次' }, 409);
-    }
-    Object.assign(lic, boundLic);
-  } else {
-    // Mode 2 enforcement: device cookie must match the bound device
-    if (!incomingDeviceHash || incomingDeviceHash !== lic.boundDeviceHash) {
-      return jsonResponse(
-        {
-          ok: false,
-          error:
-            '该卡密已绑定其他设备，每张卡密仅限 1 台设备使用（不支持转发共享）。如因清理浏览器缓存或更换手机无法登录，请联系客服重置设备绑定。',
-        },
-        403
-      );
-    }
-    const updatedLic = {
-      ...lic,
-      lastIp: clientIp,
-      lastUsedAt: now,
-    };
-    await store.setJSON(`license:${code}`, updatedLic);
-    Object.assign(lic, updatedLic);
-  }
+  const updatedLic = {
+    ...lic,
+    boundDeviceHash: lic.boundDeviceHash || activeDeviceHash,
+    boundIp: lic.boundIp || clientIp,
+    lastIp: clientIp,
+    boundUserAgent: ua,
+    lastUsedAt: now,
+  };
+  await store.setJSON(`license:${code}`, updatedLic);
+  Object.assign(lic, updatedLic);
 
   const token = await issueBuyerToken(store, lic, activeDeviceHash);
   const cards = await listCardsForLicense(store, lic);

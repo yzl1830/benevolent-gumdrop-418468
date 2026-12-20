@@ -168,7 +168,7 @@
     <!-- 登录 / 首次初始化 -->
     <section id="authSection" class="auth-shell" hidden>
       <h2 id="authTitle">商家管理后台登录</h2>
-      <p id="authDesc">请输入管理员密码，管理自助提取开关、卡密与单设备/IP 绑定状态。</p>
+      <p id="authDesc">请输入管理员密码，管理自助提取开关、卡密与使用状态。</p>
       <form id="authForm">
         <label class="field">
           <span id="passLabel">管理员密码</span>
@@ -191,7 +191,7 @@
       <header class="topbar">
         <div class="brand">
           <h1>小熊来信 · 商家卡密与设备管理后台</h1>
-          <p>统一首页自助领码（每 IP/设备限领 1 次）· 自动填码解锁 · 单设备绑定防转发 · 制作次数不限制</p>
+          <p>统一首页自助领码（不限 IP · 不限单设备）· 自动填码解锁 · 任意设备/网络可编辑 · 制作次数不限制</p>
         </div>
         <div class="top-actions">
           <a class="btn" href="/" target="_blank" rel="noopener">打开前台首页 ↗</a>
@@ -212,7 +212,7 @@
         <!-- 统一发给买家的网址与自助提取开关 -->
         <div class="card">
           <h2>发给买家的统一网址（无需生成额外链接）</h2>
-          <p class="sub">所有买家直接发下面这同一个网址即可。买家打开后直接点击「一键提取专属卡密」，每个 IP / 设备仅限提取 1 次，领取后自动填码进入制作中心（不限制作次数）。</p>
+          <p class="sub">所有买家直接发下面这同一个网址即可。买家打开后直接点击「一键提取专属卡密」，不限制网络 IP 数量也不限制单设备，凭卡密在任意设备、任意网络均可随时编辑（不限制作次数）。</p>
           <div class="share-url-bar">
             <code id="buyerHomeUrl">—</code>
             <button class="btn btn-sm btn-green" id="btnCopyHomeUrl" type="button">复制买家网址</button>
@@ -221,7 +221,7 @@
             <div>
               <strong style="font-size:13px">首页自助提取卡密开关：</strong>
               <span id="selfClaimStatePill" class="pill pill-green">已开启</span>
-              <div style="font-size:12px;color:var(--muted);margin-top:2px" id="selfClaimStateDesc">新访客可在首页一键提取 1 个专属卡密（按 IP/设备限 1 次）。</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px" id="selfClaimStateDesc">新访客可在首页一键提取专属卡密（不限 IP，不限设备）。</div>
             </div>
             <button class="btn btn-sm" id="btnToggleSelfClaim" type="button">暂停自助提取</button>
           </div>
@@ -230,7 +230,7 @@
         <!-- 备用：直接生成卡密 -->
         <div class="card">
           <h2>备用：手动补发卡密</h2>
-          <p class="sub">若遇到特殊买家需要人工补发，可直接生成未绑定的 <code class="mono">BEAR-XXXX-XXXX</code> 卡密（不限制作次数，首次登录自动绑定设备）。</p>
+          <p class="sub">若遇到特殊买家需要人工补发，可直接生成 <code class="mono">BEAR-XXXX-XXXX</code> 卡密（不限制作次数，不限设备与网络，输入卡密即可编辑）。</p>
           <div class="row">
             <label class="field" style="max-width:100px">
               <span>数量</span>
@@ -270,7 +270,7 @@
               <tr>
                 <th>卡密 / 来源</th>
                 <th>状态</th>
-                <th>设备与 IP 绑定</th>
+                <th>最近使用记录（不限设备/网络）</th>
                 <th>已建贺卡</th>
                 <th>备注 / 活跃时间</th>
                 <th>操作</th>
@@ -377,7 +377,7 @@
           $('#btnAuthSubmit').textContent = '初始化并进入后台';
         } else {
           $('#authTitle').textContent = '商家管理后台登录';
-          $('#authDesc').textContent = '请输入管理员密码，管理自助提取开关、卡密与单设备/IP 绑定状态。';
+          $('#authDesc').textContent = '请输入管理员密码，管理自助提取开关、卡密与使用状态。';
           $('#passLabel').textContent = '管理员密码';
           $('#passConfirmWrap').hidden = true;
           $('#adminPassConfirm').required = false;
@@ -397,7 +397,7 @@
         pill.textContent = on ? '已开启' : '已暂停';
         pill.className = 'pill ' + (on ? 'pill-green' : 'pill-warn');
         $('#selfClaimStateDesc').textContent = on
-          ? '新访客可在首页一键提取 1 个专属卡密（按 IP / 设备限领 1 次）。'
+          ? '新访客可在首页一键提取专属卡密（不限 IP，不限设备）。'
           : '当前已暂停新访客自助提取，仅已领过卡密的买家可正常使用。';
         var btn = $('#btnToggleSelfClaim');
         btn.textContent = on ? '暂停自助提取' : '恢复开启自助提取';
@@ -449,16 +449,13 @@
         $('#licensesTbody').innerHTML = licenses.map(function(l){
           var statusPill = l.revoked
             ? '<span class="pill pill-danger">已停用</span>'
-            : (l.deviceBound ? '<span class="pill pill-green">已绑定设备</span>' : '<span class="pill pill-warn">待首次绑定</span>');
+            : (l.deviceBound ? '<span class="pill pill-green">已使用</span>' : '<span class="pill pill-warn">未使用</span>');
           var bindInfo = l.deviceBound
             ? '<div class="mono">首 IP: ' + esc(l.boundIp || l.originIp || '—') + '</div>'
               + (l.lastIp && l.lastIp !== l.boundIp ? '<div class="mono" style="color:var(--muted)">近 IP: ' + esc(l.lastIp) + '</div>' : '')
-              + '<div style="font-size:11px;color:var(--muted)">' + esc(l.boundUserAgent || '') + (l.bindingResetCount ? ' · 重置 ' + l.bindingResetCount + ' 次' : '') + '</div>'
-            : '<span style="color:var(--muted)">未绑定（首次输入自动锁定）</span>'
+              + '<div style="font-size:11px;color:var(--muted)">' + esc(l.boundUserAgent || '') + (l.bindingResetCount ? ' · 下线 ' + l.bindingResetCount + ' 次' : '') + '</div>'
+            : '<span style="color:var(--muted)">尚未使用（任意设备/网络输入卡密即可编辑）</span>'
               + (l.originIp ? '<div class="mono" style="font-size:11px;color:var(--muted)">原 IP: ' + esc(l.originIp) + '</div>' : '');
-          var releaseIpBtn = l.originIp && l.originIp !== 'unknown'
-            ? '<button class="btn btn-sm" data-act="release-ip" data-ip="' + esc(l.originIp) + '">释放 IP 限领</button>'
-            : '';
           return '<tr>'
             + '<td><div class="mono"><b>' + esc(l.code) + '</b></div><div style="font-size:11px;color:var(--muted)">' + esc(sourceLabel(l.source)) + '</div></td>'
             + '<td>' + statusPill + '<div style="font-size:11px;color:var(--green);margin-top:3px">不限次数</div></td>'
@@ -468,8 +465,7 @@
             + '<td><div class="ops">'
             + '<button class="btn btn-sm" data-act="copy-lic" data-code="' + esc(l.code) + '">复制卡密</button>'
             + '<button class="btn btn-sm" data-act="view-cards" data-code="' + esc(l.code) + '">查看贺卡</button>'
-            + '<button class="btn btn-sm" data-act="reset-bind" data-code="' + esc(l.code) + '">重置设备绑定</button>'
-            + releaseIpBtn
+            + '<button class="btn btn-sm" data-act="reset-bind" data-code="' + esc(l.code) + '">强制下线</button>'
             + '<button class="btn btn-sm ' + (l.revoked ? 'btn-green' : 'btn-danger') + '" data-act="toggle-revoke" data-code="' + esc(l.code) + '" data-revoked="' + (l.revoked ? '1' : '0') + '">' + (l.revoked ? '恢复启用' : '停用') + '</button>'
             + '</div></td>'
             + '</tr>';
@@ -601,10 +597,10 @@
             return;
           }
           if (act === 'reset-bind') {
-            if (!confirm('确认重置卡密 ' + code + ' 的设备绑定？原设备登录态将立即失效，买家可凭该卡密在新设备上重新绑定。')) return;
+            if (!confirm('确认将卡密 ' + code + ' 的已登录会话强制下线？下线后需重新输入卡密登录。')) return;
             await api('reset-binding', { method: 'POST', body: { code: code } });
             await loadOverview();
-            toast('设备绑定已重置');
+            toast('已强制下线旧会话');
             return;
           }
           if (act === 'release-ip') {

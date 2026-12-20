@@ -38,7 +38,7 @@ test('Cloudflare Pages returns clear 503 when CARD_KV binding is missing', async
   assert.match(json.error, /CARD_KV/);
 });
 
-test('Cloudflare Pages full flow: admin, 1-click self-claim, Mode 2 binding, implicit 50-card limit, recipient view', async () => {
+test('Cloudflare Pages full flow: admin, 1-click self-claim, multi-device/IP edit, implicit 50-card limit, recipient view', async () => {
   const kv = createMemoryKV();
   const env = { CARD_KV: kv };
 
@@ -78,7 +78,7 @@ test('Cloudflare Pages full flow: admin, 1-click self-claim, Mode 2 binding, imp
     assert.equal(res.status, 200);
   }
 
-  // 2. Buyer A self-claims on homepage (1 per IP/device)
+  // 2. Buyer A self-claims on homepage (1 per device, no IP limit)
   let buyerCode = '';
   let buyerToken = '';
   let buyerCookie = '';
@@ -108,12 +108,12 @@ test('Cloudflare Pages full flow: admin, 1-click self-claim, Mode 2 binding, imp
     assert.ok(buyerCookie.startsWith('bear_dev_v1='));
   }
 
-  // 3. Another device on same IP 1.2.3.4 blocked 409 & cannot see Buyer A's code
+  // 3. Another device on same IP 1.2.3.4 can ALSO self-claim its own distinct code (no IP limit) & never sees Buyer A's code
   {
     const stRes = await authOnRequest(makeCtx('/api/auth?action=self-status', env, { ip: '1.2.3.4' }));
     const st = await stRes.json();
-    assert.equal(st.ipClaimed, true);
-    assert.equal(st.canClaim, false);
+    assert.equal(st.ipClaimed, false);
+    assert.equal(st.canClaim, true);
     assert.equal(st.existingCode, '');
 
     const res = await authOnRequest(
@@ -123,7 +123,11 @@ test('Cloudflare Pages full flow: admin, 1-click self-claim, Mode 2 binding, imp
         body: {},
       })
     );
-    assert.equal(res.status, 409);
+    const json = await res.json();
+    assert.equal(res.status, 200);
+    assert.equal(json.alreadyClaimed, false);
+    assert.ok(json.code.startsWith('BEAR-'));
+    assert.notEqual(json.code, buyerCode);
   }
 
   // 4. Buyer A switches to 5G IP 5.6.7.8 -> same device cookie works seamlessly!
@@ -139,7 +143,8 @@ test('Cloudflare Pages full flow: admin, 1-click self-claim, Mode 2 binding, imp
     assert.equal(json.license.code, buyerCode);
   }
 
-  // 5. Friend B tries Buyer A's code or stolen token -> blocked 403
+  // 5. Buyer switches to another device/browser & different IP -> entering the same code works seamlessly!
+  let secondDeviceToken = '';
   {
     const r1 = await authOnRequest(
       makeCtx('/api/auth?action=redeem', env, {
@@ -148,15 +153,20 @@ test('Cloudflare Pages full flow: admin, 1-click self-claim, Mode 2 binding, imp
         body: { code: buyerCode },
       })
     );
-    assert.equal(r1.status, 403);
+    const j1 = await r1.json();
+    assert.equal(r1.status, 200);
+    assert.equal(j1.license.code, buyerCode);
+    assert.ok(j1.token);
+    secondDeviceToken = j1.token;
 
+    // Even without a cookie (e.g. cleared browser cache / different browser), valid Bearer token works!
     const r2 = await authOnRequest(
       makeCtx('/api/auth?action=me', env, {
         ip: '9.9.9.9',
-        headers: { authorization: `Bearer ${buyerToken}` },
+        headers: { authorization: `Bearer ${secondDeviceToken}` },
       })
     );
-    assert.equal(r2.status, 403);
+    assert.equal(r2.status, 200);
   }
 
   // 6. Implicit 50-card limit test: set usedCount=49 -> 50th succeeds -> 51st blocked 429 -> edit still works
@@ -202,13 +212,13 @@ test('Cloudflare Pages full flow: admin, 1-click self-claim, Mode 2 binding, imp
     assert.equal(json.data.ti, '第50张圣诞贺卡');
   }
 
-  // Buyer A edits card #50 -> still allowed!
+  // Buyer A edits card #50 from yet another device (no cookie) & another IP -> still allowed!
   {
     const res = await cardIdOnRequest(
       makeCtx(`/api/card/${cardId}`, env, {
         method: 'PUT',
-        ip: '5.6.7.8',
-        headers: { authorization: `Bearer ${buyerToken}`, cookie: buyerCookie },
+        ip: '203.0.113.9',
+        headers: { authorization: `Bearer ${secondDeviceToken}` },
         params: { id: cardId },
         body: { data: { ti: '修改后的第50张', to: '小满', ms: '平安喜乐' } },
       })
@@ -216,15 +226,17 @@ test('Cloudflare Pages full flow: admin, 1-click self-claim, Mode 2 binding, imp
     assert.equal(res.status, 200);
   }
 
-  // Admin overview shows usedCount: 50 and softLimit: 50
+  // Admin overview shows Buyer A with usedCount: 50 and softLimit: 50
   {
     const res = await adminOnRequest(
       makeCtx('/api/admin?action=overview', env, { headers: { cookie: adminCookie } })
     );
     const json = await res.json();
     assert.equal(res.status, 200);
-    assert.equal(json.licenses[0].usedCount, 50);
-    assert.equal(json.licenses[0].softLimit, 50);
+    const buyerLic = json.licenses.find((l) => l.code === buyerCode);
+    assert.ok(buyerLic);
+    assert.equal(buyerLic.usedCount, 50);
+    assert.equal(buyerLic.softLimit, 50);
   }
 });
 

@@ -1995,16 +1995,16 @@ body{background:var(--grain),#f5f0e6;color:#3a362f}
         <div class="self-claim-box" id="selfClaimBox">
           <div class="self-claim-head">
             <strong>一键提取专属卡密</strong>
-            <span class="self-claim-badge">每 IP / 设备限领 1 次</span>
+            <span class="self-claim-badge">不限网络与设备</span>
           </div>
-          <p class="self-claim-desc" id="selfClaimDesc">点击下方按钮即可自助领取您的专属卡密，系统会自动填入卡密并直接进入制作中心（绑定本设备，不限制作次数）。</p>
+          <p class="self-claim-desc" id="selfClaimDesc">点击下方按钮即可自助领取您的专属卡密，系统会自动填入卡密并直接进入制作中心（凭卡密可在任意设备、任意网络随时编辑，不限制作次数）。</p>
           <button class="btn btn-primary" id="btnSelfClaim" type="button"><span>一键提取卡密并进入制作</span><span>→</span></button>
           <div class="self-claim-err" id="selfClaimError" role="alert" aria-live="polite"></div>
         </div>
         <div class="gate-divider">已有卡密？输入兑换码直接解锁</div>
         <form id="redeemForm" autocomplete="off">
           <label class="field">
-            <span>兑换码 <em>不区分大小写 · 限本设备使用</em></span>
+            <span>兑换码 <em>不区分大小写 · 任意设备/网络通用</em></span>
             <input id="redeemCodeInput" class="gate-code-input" type="text" maxlength="48" placeholder="如：BEAR-XXXX-XXXX" required>
           </label>
           <div class="gate-error" id="redeemError" role="alert" aria-live="polite"></div>
@@ -4695,18 +4695,13 @@ body{background:var(--grain),#f5f0e6;color:#3a362f}
           selfBtn.disabled=false;
           selfBtn.querySelector('span').textContent='使用本设备卡密直接进入';
           selfErr.textContent='';
-        }else if(st.ipClaimed){
-          selfDesc.textContent='当前网络（IP）已领取过 1 次卡密，每个 IP 仅限自助提取 1 次。';
-          selfBtn.disabled=true;
-          selfBtn.querySelector('span').textContent='当前网络已领取过（限 1 次）';
-          selfErr.textContent='若您是原买家并清除了缓存或更换了浏览器，请在下方输入已保存的卡密，或联系客服重置绑定。';
         }else if(st.selfClaimEnabled===false){
           selfDesc.textContent='当前已暂停自助提取新卡密。如您已有卡密，请在下方输入解锁。';
           selfBtn.disabled=true;
           selfBtn.querySelector('span').textContent='当前已暂停自助提取';
           selfErr.textContent='';
         }else{
-          selfDesc.textContent='点击下方按钮即可自助领取您的专属卡密，系统会自动填入卡密并直接进入制作中心（绑定本设备，不限制作次数）。';
+          selfDesc.textContent='点击下方按钮即可自助领取您的专属卡密，系统会自动填入卡密并直接进入制作中心（凭卡密可在任意设备、任意网络随时编辑，不限制作次数）。';
           selfBtn.disabled=false;
           selfBtn.querySelector('span').textContent='一键提取卡密并进入制作';
           selfErr.textContent='';
@@ -4747,7 +4742,7 @@ body{background:var(--grain),#f5f0e6;color:#3a362f}
           selfErr.textContent=e.message||'提取卡密失败，请稍后重试';
           if(e.status===409 || e.status===403){
             selfBtn.disabled=true;
-            selfBtn.querySelector('span').textContent=e.status===409?'当前网络已领取过（限 1 次）':'当前无法自助提取';
+            selfBtn.querySelector('span').textContent=e.status===409?'本设备已领取过（限 1 次）':'当前无法自助提取';
           }else{
             selfBtn.disabled=false;
             selfBtn.querySelector('span').textContent='一键提取卡密并进入制作';
@@ -4902,7 +4897,7 @@ body{background:var(--grain),#f5f0e6;color:#3a362f}
           claimBtn.disabled=false;
           claimBtn.textContent='立即领取（限 1 次）';
           claimErr.textContent='';
-          var qText = (st.unlimited !== false) ? '不限制作次数 · 仅限绑定本设备' : (st.quota && st.quota > 1 ? ('可制作 ' + st.quota + ' 份贺卡') : '单次专属卡密');
+          var qText = (st.unlimited !== false) ? '不限制作次数 · 任意设备/网络通用' : (st.quota && st.quota > 1 ? ('可制作 ' + st.quota + ' 份贺卡') : '单次专属卡密');
           if(claimDesc)claimDesc.textContent='已识别有效的一次性提卡链接（' + qText + '）。点击右侧按钮领取后，将自动填入卡密并进入制作中心；本链接随即全网作废，转发无效。';
         }
       }).catch(function(e){
@@ -4972,14 +4967,14 @@ body{background:var(--grain),#f5f0e6;color:#3a362f}
           saveLocalClaimedCode(code, res.code);
           showClaimResult(
             res.code,
-            '提取成功！已自动填入卡密并绑定本设备，本链接/口令现已全网作废，转发给他人无法再次生成卡密。'
+            '提取成功！已自动填入卡密（可在任意设备、任意网络凭此卡密编辑），本链接/口令现已全网作废，转发给他人无法再次生成卡密。'
           );
           input.value=res.code;
           err.textContent='';
           claimInput.readOnly=true;
           claimBtn.disabled=true;
           claimBtn.textContent='已领取（链接已失效）';
-          if(claimDesc)claimDesc.textContent='专属卡密已发放完毕并绑定本设备，当前提取链接/口令已立即失效，转发给任何朋友均无法再生成卡密。';
+          if(claimDesc)claimDesc.textContent='专属卡密已发放完毕，当前提取链接/口令已立即失效，转发给任何朋友均无法再生成卡密。';
           if(res.token && res.license){
             saveAuthToken(res.token);
             authLicense=res.license;
